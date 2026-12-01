@@ -1,98 +1,136 @@
 import 'package:iot_home/app/app_routes.dart';
 import 'package:iot_home/app/app_theme.dart';
+import 'package:iot_home/app/dependencies.dart';
 import 'package:iot_home/data/mock_data.dart';
+import 'package:iot_home/domain/models/user.dart';
 import 'package:iot_home/widgets/app_button.dart';
 import 'package:iot_home/widgets/app_card.dart';
 import 'package:iot_home/widgets/info_row.dart';
+import 'package:iot_home/widgets/profile_summary_card.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Профіль користувача (mock-дані, без бізнес-логіки).
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+/// Профіль авторизованого користувача + редагування імені + вихід.
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({required this.deps, super.key});
+
+  final AppDependencies deps;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Профіль')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          AppCard(
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 28,
-                  child: Text('МО', style: TextStyle(fontSize: 16)),
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        MockData.userName,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        MockData.userEmail,
-                        style: theme.textTheme.bodySmall,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  User? _user;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final User? user = await widget.deps.authRepository.currentUser();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _user = user;
+      _loading = false;
+    });
+  }
+
+  Future<void> _editName() async {
+    final User? user = _user;
+    if (user == null) {
+      return;
+    }
+    final TextEditingController controller = TextEditingController(
+      text: user.name,
+    );
+    final String? name = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('Ім’я та прізвище'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Ім’я'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Скасувати'),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          const AppCard(
-            padding: EdgeInsets.symmetric(
-              vertical: AppSpacing.xs,
-              horizontal: AppSpacing.lg,
-            ),
-            child: Column(
-              children: [
-                InfoRow(
-                  icon: Icons.hub_outlined,
-                  label: 'Мій дім',
-                  value: MockData.homeName,
-                ),
-                Divider(height: 1, color: AppColors.border),
-                InfoRow(
-                  icon: Icons.notifications_none,
-                  label: 'Сповіщення',
-                  value: 'Увімкнено',
-                ),
-                Divider(height: 1, color: AppColors.border),
-                InfoRow(
-                  icon: Icons.devices_other,
-                  label: 'Пристроїв',
-                  value: '6',
-                ),
-                Divider(height: 1, color: AppColors.border),
-                InfoRow(
-                  icon: Icons.info_outline,
-                  label: 'Версія',
-                  value: '1.0.0',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          AppButton(
-            label: 'Вийти',
-            icon: Icons.logout,
-            isSecondary: true,
-            onPressed: () => Navigator.pushNamedAndRemoveUntil(
-              context,
-              AppRoutes.login,
-              (route) => false,
-            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Зберегти'),
           ),
         ],
       ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty || !mounted) {
+      return;
+    }
+    final User updated = await widget.deps.authRepository.updateProfile(
+      user.copyWith(name: name),
+    );
+    if (mounted) {
+      setState(() => _user = updated);
+    }
+  }
+
+  Future<void> _signOut() async {
+    await widget.deps.authRepository.signOut();
+    if (mounted) {
+      await Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.login,
+        (Route<dynamic> route) => false,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final User? user = _user;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Профіль')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                ProfileSummaryCard(user: user, onEdit: _editName),
+                const SizedBox(height: AppSpacing.xl),
+                const AppCard(
+                  padding: EdgeInsets.symmetric(
+                    vertical: AppSpacing.xs,
+                    horizontal: AppSpacing.lg,
+                  ),
+                  child: Column(
+                    children: [
+                      InfoRow(label: 'Мій дім', value: MockData.homeName),
+                      Divider(height: 1, color: AppColors.border),
+                      InfoRow(
+                        label: 'Сховище',
+                        value: 'Локальне (SharedPrefs)',
+                      ),
+                      Divider(height: 1, color: AppColors.border),
+                      InfoRow(label: 'Версія', value: '1.0.0'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                AppButton(
+                  label: 'Вийти',
+                  icon: Icons.logout,
+                  isSecondary: true,
+                  onPressed: _signOut,
+                ),
+              ],
+            ),
     );
   }
 }
