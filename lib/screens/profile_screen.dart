@@ -6,6 +6,7 @@ import 'package:iot_home/domain/models/user.dart';
 import 'package:iot_home/widgets/app_button.dart';
 import 'package:iot_home/widgets/app_card.dart';
 import 'package:iot_home/widgets/info_row.dart';
+import 'package:iot_home/widgets/logout_confirm_dialog.dart';
 import 'package:iot_home/widgets/profile_summary_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,6 +83,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
+    // Безпечний вихід: без явного підтвердження сесія не завершується.
+    final bool confirmed = await showLogoutConfirmDialog(context);
+    if (!confirmed || !mounted) {
+      return;
+    }
     await widget.deps.authRepository.signOut();
     if (mounted) {
       await Navigator.pushNamedAndRemoveUntil(

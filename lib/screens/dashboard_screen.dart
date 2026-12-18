@@ -8,6 +8,7 @@ import 'package:iot_home/widgets/device_form_dialog.dart';
 import 'package:iot_home/widgets/device_grid.dart';
 import 'package:iot_home/widgets/metrics_row.dart';
 import 'package:iot_home/widgets/section_header.dart';
+import 'package:iot_home/widgets/telemetry_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Головний екран: показники + CRUD пристроїв через репозиторій.
@@ -121,6 +122,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
+                  TelemetryPanel(deps: widget.deps),
+                  const SizedBox(height: AppSpacing.xl),
                   const MetricsRow(metrics: MockData.metrics),
                   const SizedBox(height: AppSpacing.xl),
                   SectionHeader(title: 'Пристрої (${_devices.length})'),
