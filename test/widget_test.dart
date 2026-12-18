@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:iot_home/app/app_theme.dart';
 import 'package:iot_home/app/dependencies.dart';
 import 'package:iot_home/data/storage/memory_key_value_store.dart';
 import 'package:iot_home/screens/dashboard_screen.dart';
@@ -7,6 +6,7 @@ import 'package:iot_home/screens/login_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fakes.dart';
+import 'support/harness.dart';
 
 AppDependencies buildDeps({
   FakeConnectivityMonitor? network,
@@ -21,11 +21,11 @@ AppDependencies buildDeps({
   );
 }
 
-Widget wrap(Widget child) => MaterialApp(theme: AppTheme.light, home: child);
+Widget wrap(Widget child, AppDependencies deps) => wrapScreens(deps, child);
 
 void main() {
   testWidgets('екран входу показує поля та кнопку', (tester) async {
-    await tester.pumpWidget(wrap(LoginScreen(deps: buildDeps())));
+    await tester.pumpWidget(wrap(const LoginScreen(), buildDeps()));
 
     expect(find.text('Вхід до розумного дому'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
@@ -34,7 +34,7 @@ void main() {
   });
 
   testWidgets('невалідний email блокує вхід і показує помилку', (tester) async {
-    await tester.pumpWidget(wrap(LoginScreen(deps: buildDeps())));
+    await tester.pumpWidget(wrap(const LoginScreen(), buildDeps()));
     await tester.enterText(find.byType(TextFormField).first, 'not-an-email');
     await tester.enterText(find.byType(TextFormField).last, 'secret123');
     await tester.tap(find.text('Увійти'));
@@ -44,7 +44,7 @@ void main() {
   });
 
   testWidgets('дашборд читає пристрої зі сховища', (tester) async {
-    await tester.pumpWidget(wrap(DashboardScreen(deps: buildDeps())));
+    await tester.pumpWidget(wrap(const DashboardScreen(), buildDeps()));
     await tester.pumpAndSettle();
 
     expect(find.text('Пристрої (6)'), findsOneWidget);
@@ -59,7 +59,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(wrap(DashboardScreen(deps: buildDeps())));
+      await tester.pumpWidget(wrap(const DashboardScreen(), buildDeps()));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);

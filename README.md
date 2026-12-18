@@ -15,7 +15,8 @@ Pull Request у `main`.
 | 3 | Бізнес-логіка: локальне сховище, авторизація, CRUD | `feature/lab-3-logic` | готово |
 | 4 | Сесія користувача, MQTT-телеметрія, моніторинг мережі | `feature/lab-4-integration` | готово |
 | 5 | REST API (Open-Meteo) + offline-кеш | `feature/lab-5-network` | готово |
-| 6–7 | State management, нативний плагін | — | далі |
+| 6 | State management (BLoC/Cubit) + DI | `feature/lab-6-state-management` | готово |
+| 7 | Нативний плагін (ліхтарик) | — | далі |
 
 Концепція застосунку, на якій будуються всі лаби: [`CONCEPT_IOT.md`](CONCEPT_IOT.md).
 
@@ -34,7 +35,10 @@ Pull Request у `main`.
   `sensor/temperature` (брокер `broker.hivemq.com`), плашка «немає з'єднання»,
   блокування входу без інтернету, скасування `StreamSubscription` у `dispose`.
 - **Мережа (ЛР5):** погода з Open-Meteo через `WeatherRepository` + `http`,
-  `FutureBuilder` зі станами loading/success/error і offline-кеш у `KeyValueStore`.
+  стани loading/success/error і offline-кеш у `KeyValueStore`.
+- **Стан (ЛР6):** усі екрани — `StatelessWidget` + `flutter_bloc` (кубіти
+  `AuthCubit`, `DevicesCubit`, `WeatherCubit`, `TelemetryCubit`), залежності
+  піднімаються один раз у `IotHomeApp`, прямі виклики репозиторіїв із UI відсутні.
 
 ## Запуск
 
@@ -58,11 +62,12 @@ flutter test
 lib/
   main.dart                 точка входу (ЛР1)
   lab1_counter.dart         корінь застосунку-лічильника
-  app/                      тема, дизайн-токени, маршрути
+  app/                      тема, дизайн-токени, маршрути, DI
+  logic/                    кубіти BLoC: auth, devices, weather, telemetry
   data/mock_data.dart       статичні дані (пристрої, показники, користувач)
   screens/                  екрани: лічильник, логін, реєстрація, дашборд, пристрій, профіль
   widgets/                  reusable-віджети: кнопка, поле, картка, сітка, плитка показника…
-test/                       unit + widget-тести (ЛР1–ЛР5, разом 38)
+test/                       unit + widget-тести (ЛР1–ЛР6, разом 45)
 docs/                       скріншоти, GIF навігації, flutter doctor
 ```
 

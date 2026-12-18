@@ -1,146 +1,112 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iot_home/app/app_theme.dart';
-import 'package:iot_home/app/dependencies.dart';
 import 'package:iot_home/domain/models/device.dart';
+import 'package:iot_home/logic/devices/devices_cubit.dart';
+import 'package:iot_home/logic/devices/devices_state.dart';
 import 'package:iot_home/widgets/app_button.dart';
-import 'package:iot_home/widgets/app_card.dart';
 import 'package:iot_home/widgets/device_form_dialog.dart';
-import 'package:iot_home/widgets/info_row.dart';
+import 'package:iot_home/widgets/device_overview.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Екран пристрою: редагування та видалення через репозиторій.
-class DeviceDetailsScreen extends StatefulWidget {
-  const DeviceDetailsScreen({
-    required this.deps,
-    required this.device,
-    super.key,
-  });
+/// Екран пристрою. Дані читаються зі стану [DevicesCubit], тому після
+/// редагування чи видалення екран оновлюється реактивно, без setState.
+class DeviceDetailsScreen extends StatelessWidget {
+  const DeviceDetailsScreen({required this.device, super.key});
 
-  final AppDependencies deps;
   final Device device;
 
-  @override
-  State<DeviceDetailsScreen> createState() => _DeviceDetailsScreenState();
-}
+  Device? _find(DevicesState state) {
+    if (state is! DevicesLoaded) {
+      return null;
+    }
+    for (final Device item in state.devices) {
+      if (item.id == device.id) {
+        return item;
+      }
+    }
+    return null;
+  }
 
-class _DeviceDetailsScreenState extends State<DeviceDetailsScreen> {
-  late Device _device = widget.device;
-  bool _busy = false;
-
-  Future<void> _edit() async {
+  Future<void> _edit(BuildContext context, Device current) async {
     final Device? updated = await showDeviceFormDialog(
       context,
-      device: _device,
+      device: current,
     );
-    if (updated == null) {
+    if (updated == null || !context.mounted) {
       return;
     }
-    setState(() => _busy = true);
-    await widget.deps.deviceRepository.update(updated);
-    if (mounted) {
-      setState(() {
-        _device = updated;
-        _busy = false;
-      });
+    await context.read<DevicesCubit>().update(updated);
+    if (context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Пристрій оновлено')));
     }
   }
 
-  Future<void> _delete() async {
+  Future<void> _delete(BuildContext context, Device current) async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
+      builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text('Видалити пристрій?'),
-        content: Text('«${_device.name}» буде видалено зі сховища.'),
+        content: Text('«${current.name}» буде видалено зі сховища.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Скасувати'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Видалити'),
           ),
         ],
       ),
     );
-    if (confirmed != true) {
+    if (confirmed != true || !context.mounted) {
       return;
     }
-    setState(() => _busy = true);
-    await widget.deps.deviceRepository.remove(_device.id);
-    if (mounted) {
+    await context.read<DevicesCubit>().remove(current.id);
+    if (context.mounted) {
       Navigator.pop(context);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(_device.name)),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          AppCard(
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 32,
-                  backgroundColor: AppColors.background,
-                  child: Icon(
-                    Icons.sensors,
-                    size: 28,
-                    color: _device.isOnline
-                        ? AppColors.primary
-                        : AppColors.muted,
-                  ),
+    return BlocBuilder<DevicesCubit, DevicesState>(
+      builder: (BuildContext context, DevicesState state) {
+        final Device? current = _find(state);
+        if (current == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Пристрій')),
+            body: const Center(child: Text('Пристрій не знайдено')),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(title: Text(current.name)),
+          body: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              DeviceOverview(device: current),
+              const SizedBox(height: AppSpacing.xl),
+              if (state is DevicesLoading)
+                const Center(child: CircularProgressIndicator())
+              else ...[
+                AppButton(
+                  label: 'Редагувати',
+                  icon: Icons.edit_outlined,
+                  onPressed: () => _edit(context, current),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(_device.name, style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.xs),
-                Text(_device.status, style: theme.textTheme.bodySmall),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppCard(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.xs,
-            ),
-            child: Column(
-              children: [
-                InfoRow(label: 'Кімната', value: _device.room),
-                const Divider(height: 1, color: AppColors.border),
-                InfoRow(label: 'Тип', value: _device.kind.label),
-                const Divider(height: 1, color: AppColors.border),
-                InfoRow(
-                  label: 'Зв’язок',
-                  value: _device.isOnline ? 'Онлайн' : 'Офлайн',
+                AppButton(
+                  label: 'Видалити',
+                  icon: Icons.delete_outline,
+                  isSecondary: true,
+                  onPressed: () => _delete(context, current),
                 ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.xl),
-          if (_busy)
-            const Center(child: CircularProgressIndicator())
-          else ...[
-            AppButton(
-              label: 'Редагувати',
-              icon: Icons.edit_outlined,
-              onPressed: _edit,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: 'Видалити',
-              icon: Icons.delete_outline,
-              isSecondary: true,
-              onPressed: _delete,
-            ),
-          ],
-        ],
-      ),
+        );
+      },
     );
   }
 }

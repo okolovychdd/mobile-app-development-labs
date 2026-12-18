@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:iot_home/app/app_theme.dart';
 import 'package:iot_home/app/dependencies.dart';
 import 'package:iot_home/data/storage/memory_key_value_store.dart';
 import 'package:iot_home/domain/models/telemetry.dart';
@@ -9,6 +8,7 @@ import 'package:iot_home/widgets/offline_banner.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fakes.dart';
+import 'support/harness.dart';
 
 AppDependencies depsWith({
   required FakeConnectivityMonitor network,
@@ -22,7 +22,7 @@ AppDependencies depsWith({
   );
 }
 
-Widget wrap(Widget child) => MaterialApp(theme: AppTheme.light, home: child);
+Widget wrap(Widget child, AppDependencies deps) => wrapScreens(deps, child);
 
 void main() {
   group('Telemetry.tryParse', () {
@@ -63,9 +63,8 @@ void main() {
 
     await tester.pumpWidget(
       wrap(
-        DashboardScreen(
-          deps: depsWith(network: network, telemetry: telemetry),
-        ),
+        const DashboardScreen(),
+        depsWith(network: network, telemetry: telemetry),
       ),
     );
     await tester.pumpAndSettle();
@@ -82,9 +81,8 @@ void main() {
 
     await tester.pumpWidget(
       wrap(
-        DashboardScreen(
-          deps: depsWith(network: network, telemetry: telemetry),
-        ),
+        const DashboardScreen(),
+        depsWith(network: network, telemetry: telemetry),
       ),
     );
     await tester.pumpAndSettle();
@@ -104,9 +102,8 @@ void main() {
 
     await tester.pumpWidget(
       wrap(
-        DashboardScreen(
-          deps: depsWith(network: network, telemetry: telemetry),
-        ),
+        const DashboardScreen(),
+        depsWith(network: network, telemetry: telemetry),
       ),
     );
     await tester.pumpAndSettle();
@@ -126,9 +123,8 @@ void main() {
 
     await tester.pumpWidget(
       wrap(
-        LoginScreen(
-          deps: depsWith(network: network, telemetry: FakeTelemetrySource()),
-        ),
+        const LoginScreen(),
+        depsWith(network: network, telemetry: FakeTelemetrySource()),
       ),
     );
 
@@ -137,9 +133,10 @@ void main() {
     await tester.tap(find.text('Увійти'));
     await tester.pumpAndSettle();
 
+    // Повідомлення показується і у формі, і в SnackBar.
     expect(
       find.text('Немає з’єднання з інтернетом — вхід заблоковано.'),
-      findsOneWidget,
+      findsWidgets,
     );
     expect(find.byType(LoginScreen), findsOneWidget);
   });

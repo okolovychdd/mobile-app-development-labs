@@ -3,13 +3,16 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:iot_home/app/app_theme.dart';
+import 'package:iot_home/app/dependencies.dart';
 import 'package:iot_home/data/repositories/http_weather_repository.dart';
 import 'package:iot_home/data/storage/memory_key_value_store.dart';
 import 'package:iot_home/domain/models/weather_snapshot.dart';
 import 'package:iot_home/domain/repositories/weather_repository.dart';
 import 'package:iot_home/widgets/weather_summary.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'support/fakes.dart';
+import 'support/harness.dart';
 
 const String _okBody =
     '{"current":{"time":"2026-12-18T14:00","temperature_2m":-2.4,'
@@ -113,19 +116,22 @@ void main() {
   });
 
   testWidgets('WeatherSummary показує кеш із попередженням', (tester) async {
-    final HttpWeatherRepository repo = HttpWeatherRepository(
-      store: MemoryKeyValueStore(),
-      client: MockClient((http.Request request) async {
-        return http.Response(_okBody, 200);
-      }),
+    final AppDependencies deps = AppDependencies.withStore(
+      MemoryKeyValueStore(),
+      connectivityMonitor: FakeConnectivityMonitor(),
+      telemetrySource: FakeTelemetrySource(),
+      weatherRepository: FakeWeatherRepository(
+        snapshot: WeatherSnapshot(
+          temperature: -2.4,
+          humidity: 81,
+          observedAt: DateTime(2026, 12, 18, 14),
+          isFromCache: true,
+        ),
+      ),
     );
-    await repo.load();
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: Scaffold(body: WeatherSummary(repository: repo)),
-      ),
+      wrapScreens(deps, const Scaffold(body: WeatherSummary())),
     );
     await tester.pumpAndSettle();
 
