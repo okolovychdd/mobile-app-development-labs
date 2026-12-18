@@ -8,9 +8,12 @@ import 'package:my_flashlight_plugin/my_flashlight_plugin.dart';
 /// платформах і пристроях без спалаху — тут ця помилка перетворюється на
 /// діалог, тому застосунок не падає.
 class FlashlightEasterEgg extends StatelessWidget {
-  const FlashlightEasterEgg({required this.child, super.key});
+  const FlashlightEasterEgg({required this.child, this.onTap, super.key});
 
   final Widget child;
+
+  /// Звичайне натискання (перехід у профіль). Довге — ліхтарик.
+  final VoidCallback? onTap;
 
   Future<void> _toggle(BuildContext context) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
@@ -45,6 +48,7 @@ class FlashlightEasterEgg extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onTap: onTap,
       onLongPress: () => _toggle(context),
       child: child,
     );

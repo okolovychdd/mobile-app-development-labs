@@ -68,15 +68,13 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
           // Довге натискання на аватар — секретна дія (ЛР7): ліхтарик.
-          GestureDetector(
+          FlashlightEasterEgg(
             onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
-            child: const FlashlightEasterEgg(
-              child: Padding(
-                padding: EdgeInsets.all(AppSpacing.sm),
-                child: CircleAvatar(
-                  radius: 16,
-                  child: Text('М', style: TextStyle(fontSize: 13)),
-                ),
+            child: const Padding(
+              padding: EdgeInsets.all(AppSpacing.sm),
+              child: CircleAvatar(
+                radius: 16,
+                child: Text('М', style: TextStyle(fontSize: 13)),
               ),
             ),
           ),
