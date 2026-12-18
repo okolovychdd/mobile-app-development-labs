@@ -40,6 +40,20 @@ class _LoginScreenState extends State<LoginScreen> {
       _loading = true;
       _error = null;
     });
+    // Вхід — мережева операція: без інтернету запит не виконуємо взагалі.
+    final bool online = await widget.deps.connectivityMonitor.checkOnline();
+    if (!mounted) {
+      return;
+    }
+    if (!online) {
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Немає з’єднання з інтернетом — вхід заблоковано.'),
+        ),
+      );
+      return;
+    }
     try {
       await widget.deps.authRepository.signIn(
         email: _email.text,

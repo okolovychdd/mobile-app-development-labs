@@ -6,8 +6,17 @@ import 'package:iot_home/screens/dashboard_screen.dart';
 import 'package:iot_home/screens/login_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-AppDependencies buildDeps() {
-  return AppDependencies.withStore(MemoryKeyValueStore());
+import 'support/fakes.dart';
+
+AppDependencies buildDeps({
+  FakeConnectivityMonitor? network,
+  FakeTelemetrySource? telemetry,
+}) {
+  return AppDependencies.withStore(
+    MemoryKeyValueStore(),
+    connectivityMonitor: network ?? FakeConnectivityMonitor(),
+    telemetrySource: telemetry ?? FakeTelemetrySource(),
+  );
 }
 
 Widget wrap(Widget child) => MaterialApp(theme: AppTheme.light, home: child);
