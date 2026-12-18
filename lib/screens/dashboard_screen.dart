@@ -9,6 +9,7 @@ import 'package:iot_home/logic/devices/devices_cubit.dart';
 import 'package:iot_home/logic/devices/devices_state.dart';
 import 'package:iot_home/widgets/device_form_dialog.dart';
 import 'package:iot_home/widgets/device_grid.dart';
+import 'package:iot_home/widgets/flashlight_easter_egg.dart';
 import 'package:iot_home/widgets/metrics_row.dart';
 import 'package:iot_home/widgets/section_header.dart';
 import 'package:iot_home/widgets/telemetry_panel.dart';
@@ -66,12 +67,17 @@ class DashboardScreen extends StatelessWidget {
               icon: const Icon(Icons.refresh),
             ),
           ),
-          IconButton(
-            tooltip: 'Профіль',
-            onPressed: () => Navigator.pushNamed(context, AppRoutes.profile),
-            icon: const CircleAvatar(
-              radius: 16,
-              child: Text('М', style: TextStyle(fontSize: 13)),
+          // Довге натискання на аватар — секретна дія (ЛР7): ліхтарик.
+          GestureDetector(
+            onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+            child: const FlashlightEasterEgg(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.sm),
+                child: CircleAvatar(
+                  radius: 16,
+                  child: Text('М', style: TextStyle(fontSize: 13)),
+                ),
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),

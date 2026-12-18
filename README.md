@@ -16,7 +16,7 @@ Pull Request у `main`.
 | 4 | Сесія користувача, MQTT-телеметрія, моніторинг мережі | `feature/lab-4-integration` | готово |
 | 5 | REST API (Open-Meteo) + offline-кеш | `feature/lab-5-network` | готово |
 | 6 | State management (BLoC/Cubit) + DI | `feature/lab-6-state-management` | готово |
-| 7 | Нативний плагін (ліхтарик) | — | далі |
+| 7 | Нативний плагін ліхтарика (Android/Kotlin) | `feature/lab-7-native` | готово |
 
 Концепція застосунку, на якій будуються всі лаби: [`CONCEPT_IOT.md`](CONCEPT_IOT.md).
 
@@ -39,6 +39,10 @@ Pull Request у `main`.
 - **Стан (ЛР6):** усі екрани — `StatelessWidget` + `flutter_bloc` (кубіти
   `AuthCubit`, `DevicesCubit`, `WeatherCubit`, `TelemetryCubit`), залежності
   піднімаються один раз у `IotHomeApp`, прямі виклики репозиторіїв із UI відсутні.
+- **Плагін (ЛР7):** власний плагін [`my_flashlight_plugin`](https://github.com/okolovychdd/my_flashlight_plugin)
+  (Android/Kotlin, `CameraManager.setTorchMode`, MethodChannel) підключений
+  git-залежністю; довге натискання на аватар у дашборді — секретний тригер.
+  Без спалаху / на iOS показується діалог, застосунок не падає.
 
 ## Запуск
 
@@ -67,7 +71,7 @@ lib/
   data/mock_data.dart       статичні дані (пристрої, показники, користувач)
   screens/                  екрани: лічильник, логін, реєстрація, дашборд, пристрій, профіль
   widgets/                  reusable-віджети: кнопка, поле, картка, сітка, плитка показника…
-test/                       unit + widget-тести (ЛР1–ЛР6, разом 45)
+test/                       unit + widget-тести (ЛР1–ЛР7, разом 47)
 docs/                       скріншоти, GIF навігації, flutter doctor
 ```
 
