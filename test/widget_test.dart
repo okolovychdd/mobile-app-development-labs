@@ -11,11 +11,13 @@ import 'support/fakes.dart';
 AppDependencies buildDeps({
   FakeConnectivityMonitor? network,
   FakeTelemetrySource? telemetry,
+  FakeWeatherRepository? weather,
 }) {
   return AppDependencies.withStore(
     MemoryKeyValueStore(),
     connectivityMonitor: network ?? FakeConnectivityMonitor(),
     telemetrySource: telemetry ?? FakeTelemetrySource(),
+    weatherRepository: weather ?? FakeWeatherRepository(),
   );
 }
 

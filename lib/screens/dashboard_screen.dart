@@ -9,6 +9,7 @@ import 'package:iot_home/widgets/device_grid.dart';
 import 'package:iot_home/widgets/metrics_row.dart';
 import 'package:iot_home/widgets/section_header.dart';
 import 'package:iot_home/widgets/telemetry_panel.dart';
+import 'package:iot_home/widgets/weather_summary.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Головний екран: показники + CRUD пристроїв через репозиторій.
@@ -123,6 +124,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
                   TelemetryPanel(deps: widget.deps),
+                  const SizedBox(height: AppSpacing.md),
+                  WeatherSummary(repository: widget.deps.weatherRepository),
                   const SizedBox(height: AppSpacing.xl),
                   const MetricsRow(metrics: MockData.metrics),
                   const SizedBox(height: AppSpacing.xl),

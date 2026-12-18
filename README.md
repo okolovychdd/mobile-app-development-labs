@@ -14,11 +14,12 @@ Pull Request у `main`.
 | 2 | Кастомні віджети візуальної складової (UI-шар, навігація) | `feature/lab-2-ui` | готово |
 | 3 | Бізнес-логіка: локальне сховище, авторизація, CRUD | `feature/lab-3-logic` | готово |
 | 4 | Сесія користувача, MQTT-телеметрія, моніторинг мережі | `feature/lab-4-integration` | готово |
-| 5–7 | REST API + кеш, state management, нативний плагін | — | далі |
+| 5 | REST API (Open-Meteo) + offline-кеш | `feature/lab-5-network` | готово |
+| 6–7 | State management, нативний плагін | — | далі |
 
 Концепція застосунку, на якій будуються всі лаби: [`CONCEPT_IOT.md`](CONCEPT_IOT.md).
 
-## Що вміє зараз (ЛР1 + ЛР2)
+## Що вміє зараз (ЛР1–ЛР5)
 
 - **Лічильник (ЛР1):** `StatefulWidget` + `setState`, валідація введення
   (ціле число / `Avada Kedavra` / помилка), `SnackBar` і `errorText` для зворотного зв'язку.
@@ -32,6 +33,8 @@ Pull Request у `main`.
   через діалог підтвердження, жива температура з MQTT-топіка
   `sensor/temperature` (брокер `broker.hivemq.com`), плашка «немає з'єднання»,
   блокування входу без інтернету, скасування `StreamSubscription` у `dispose`.
+- **Мережа (ЛР5):** погода з Open-Meteo через `WeatherRepository` + `http`,
+  `FutureBuilder` зі станами loading/success/error і offline-кеш у `KeyValueStore`.
 
 ## Запуск
 
@@ -59,7 +62,7 @@ lib/
   data/mock_data.dart       статичні дані (пристрої, показники, користувач)
   screens/                  екрани: лічильник, логін, реєстрація, дашборд, пристрій, профіль
   widgets/                  reusable-віджети: кнопка, поле, картка, сітка, плитка показника…
-test/                       unit + widget-тести (ЛР1–ЛР4, разом 31)
+test/                       unit + widget-тести (ЛР1–ЛР5, разом 38)
 docs/                       скріншоти, GIF навігації, flutter doctor
 ```
 

@@ -18,6 +18,7 @@ AppDependencies depsWith({
     MemoryKeyValueStore(),
     connectivityMonitor: network,
     telemetrySource: telemetry,
+    weatherRepository: FakeWeatherRepository(),
   );
 }
 

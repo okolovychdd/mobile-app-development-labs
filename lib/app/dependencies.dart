@@ -1,3 +1,4 @@
+import 'package:iot_home/data/repositories/http_weather_repository.dart';
 import 'package:iot_home/data/repositories/local_auth_repository.dart';
 import 'package:iot_home/data/repositories/local_device_repository.dart';
 import 'package:iot_home/data/services/connectivity_plus_monitor.dart';
@@ -6,6 +7,7 @@ import 'package:iot_home/data/storage/key_value_store.dart';
 import 'package:iot_home/data/storage/prefs_key_value_store.dart';
 import 'package:iot_home/domain/repositories/auth_repository.dart';
 import 'package:iot_home/domain/repositories/device_repository.dart';
+import 'package:iot_home/domain/repositories/weather_repository.dart';
 import 'package:iot_home/domain/services/connectivity_monitor.dart';
 import 'package:iot_home/domain/services/telemetry_source.dart';
 
@@ -17,6 +19,7 @@ class AppDependencies {
     required this.deviceRepository,
     required this.connectivityMonitor,
     required this.telemetrySource,
+    required this.weatherRepository,
   });
 
   /// Створює залежності робочої конфігурації.
@@ -26,6 +29,7 @@ class AppDependencies {
   static Future<AppDependencies> create({
     ConnectivityMonitor? connectivityMonitor,
     TelemetrySource? telemetrySource,
+    WeatherRepository? weatherRepository,
   }) async {
     final KeyValueStore store = await PrefsKeyValueStore.create();
     return AppDependencies(
@@ -33,6 +37,8 @@ class AppDependencies {
       deviceRepository: LocalDeviceRepository(store),
       connectivityMonitor: connectivityMonitor ?? ConnectivityPlusMonitor(),
       telemetrySource: telemetrySource ?? MqttTelemetrySource(),
+      weatherRepository:
+          weatherRepository ?? HttpWeatherRepository(store: store),
     );
   }
 
@@ -41,12 +47,14 @@ class AppDependencies {
     KeyValueStore store, {
     required ConnectivityMonitor connectivityMonitor,
     required TelemetrySource telemetrySource,
+    required WeatherRepository weatherRepository,
   }) {
     return AppDependencies(
       authRepository: LocalAuthRepository(store),
       deviceRepository: LocalDeviceRepository(store),
       connectivityMonitor: connectivityMonitor,
       telemetrySource: telemetrySource,
+      weatherRepository: weatherRepository,
     );
   }
 
@@ -54,4 +62,5 @@ class AppDependencies {
   final DeviceRepository deviceRepository;
   final ConnectivityMonitor connectivityMonitor;
   final TelemetrySource telemetrySource;
+  final WeatherRepository weatherRepository;
 }

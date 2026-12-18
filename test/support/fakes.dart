@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:iot_home/domain/models/weather_snapshot.dart';
+import 'package:iot_home/domain/repositories/weather_repository.dart';
 import 'package:iot_home/domain/services/connectivity_monitor.dart';
 import 'package:iot_home/domain/services/telemetry_source.dart';
 
@@ -56,4 +58,26 @@ class FakeTelemetrySource implements TelemetrySource {
       await _controller.close();
     }
   }
+}
+
+/// Фейкове джерело погоди: повертає заготовлений знімок або кидає помилку.
+class FakeWeatherRepository implements WeatherRepository {
+  FakeWeatherRepository({this.snapshot, this.error});
+
+  final WeatherSnapshot? snapshot;
+  final Object? error;
+  int loadCalls = 0;
+
+  @override
+  Future<WeatherSnapshot> load() async {
+    loadCalls++;
+    final WeatherSnapshot? data = snapshot;
+    if (data != null) {
+      return data;
+    }
+    throw error ?? const WeatherException('offline');
+  }
+
+  @override
+  void dispose() {}
 }
