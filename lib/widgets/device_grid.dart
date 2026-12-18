@@ -1,5 +1,5 @@
 import 'package:iot_home/app/app_theme.dart';
-import 'package:iot_home/data/mock_data.dart';
+import 'package:iot_home/domain/models/device.dart';
 import 'package:iot_home/widgets/device_card.dart';
 import 'package:material_ui/material_ui.dart';
 

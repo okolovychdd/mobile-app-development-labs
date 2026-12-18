@@ -1,60 +1,131 @@
 import 'package:iot_home/app/app_routes.dart';
 import 'package:iot_home/app/app_theme.dart';
+import 'package:iot_home/app/dependencies.dart';
+import 'package:iot_home/domain/repositories/auth_repository.dart';
+import 'package:iot_home/domain/validators/auth_validators.dart';
 import 'package:iot_home/widgets/app_button.dart';
 import 'package:iot_home/widgets/app_text_field.dart';
 import 'package:iot_home/widgets/auth_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Екран реєстрації нового користувача.
-class RegistrationScreen extends StatelessWidget {
-  const RegistrationScreen({super.key});
+/// Екран реєстрації: жорстка валідація + запис користувача у сховище.
+class RegistrationScreen extends StatefulWidget {
+  const RegistrationScreen({required this.deps, super.key});
+
+  final AppDependencies deps;
+
+  @override
+  State<RegistrationScreen> createState() => _RegistrationScreenState();
+}
+
+class _RegistrationScreenState extends State<RegistrationScreen> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _email = TextEditingController();
+  final TextEditingController _password = TextEditingController();
+  final TextEditingController _confirm = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await widget.deps.authRepository.signUp(
+        name: _name.text,
+        email: _email.text,
+        password: _password.text,
+      );
+      if (!mounted) {
+        return;
+      }
+      await Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+    } on AuthException catch (error) {
+      if (mounted) {
+        setState(() => _error = error.message);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
       title: 'Створення акаунту',
       subtitle: 'Підключіть свій дім і додайте перші пристрої.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const AppTextField(
-            label: 'Ім’я та прізвище',
-            hint: 'Михайло Околович',
-            icon: Icons.person_outline,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          const AppTextField(
-            label: 'Email',
-            hint: 'you@lpnu.ua',
-            icon: Icons.mail_outline,
-            keyboardType: TextInputType.emailAddress,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          const AppTextField(
-            label: 'Пароль',
-            hint: 'Мінімум 8 символів',
-            icon: Icons.lock_outline,
-            isPassword: true,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          const AppTextField(
-            label: 'Повторіть пароль',
-            icon: Icons.lock_reset_outlined,
-            isPassword: true,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          AppButton(
-            label: 'Створити акаунт',
-            icon: Icons.check,
-            onPressed: () =>
-                Navigator.pushReplacementNamed(context, AppRoutes.dashboard),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Вже є акаунт? Увійти'),
-          ),
-        ],
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppTextField(
+              label: 'Ім’я та прізвище',
+              hint: 'Михайло Околович',
+              icon: Icons.person_outline,
+              controller: _name,
+              validator: AuthValidators.name,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
+              label: 'Email',
+              hint: 'you@lpnu.ua',
+              icon: Icons.mail_outline,
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              validator: AuthValidators.email,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
+              label: 'Пароль',
+              hint: 'Мінімум 8 символів',
+              icon: Icons.lock_outline,
+              controller: _password,
+              isPassword: true,
+              validator: AuthValidators.password,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
+              label: 'Повторіть пароль',
+              icon: Icons.lock_reset_outlined,
+              controller: _confirm,
+              isPassword: true,
+              validator: (String? value) =>
+                  AuthValidators.confirm(value, _password.text),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(_error!, style: const TextStyle(color: AppColors.danger)),
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            AppButton(
+              label: _loading ? 'Створюємо…' : 'Створити акаунт',
+              icon: Icons.check,
+              onPressed: _loading ? null : _submit,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            TextButton(
+              onPressed: _loading ? null : () => Navigator.pop(context),
+              child: const Text('Вже є акаунт? Увійти'),
+            ),
+          ],
+        ),
       ),
     );
   }

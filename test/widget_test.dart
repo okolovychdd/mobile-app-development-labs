@@ -1,14 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iot_home/app/app_theme.dart';
+import 'package:iot_home/app/dependencies.dart';
+import 'package:iot_home/data/storage/memory_key_value_store.dart';
 import 'package:iot_home/screens/dashboard_screen.dart';
 import 'package:iot_home/screens/login_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+AppDependencies buildDeps() {
+  return AppDependencies.withStore(MemoryKeyValueStore());
+}
+
+Widget wrap(Widget child) => MaterialApp(theme: AppTheme.light, home: child);
+
 void main() {
-  testWidgets('екран входу містить поля та кнопку', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const LoginScreen()),
-    );
+  testWidgets('екран входу показує поля та кнопку', (tester) async {
+    await tester.pumpWidget(wrap(LoginScreen(deps: buildDeps())));
 
     expect(find.text('Вхід до розумного дому'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
@@ -16,16 +22,24 @@ void main() {
     expect(find.text('Увійти'), findsOneWidget);
   });
 
-  testWidgets('дашборд показує пристрої', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const DashboardScreen()),
-    );
+  testWidgets('невалідний email блокує вхід і показує помилку', (tester) async {
+    await tester.pumpWidget(wrap(LoginScreen(deps: buildDeps())));
+    await tester.enterText(find.byType(TextFormField).first, 'not-an-email');
+    await tester.enterText(find.byType(TextFormField).last, 'secret123');
+    await tester.tap(find.text('Увійти'));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Пристрої'), findsOneWidget);
+    expect(find.text('Email має містити @ та домен'), findsOneWidget);
+  });
+
+  testWidgets('дашборд читає пристрої зі сховища', (tester) async {
+    await tester.pumpWidget(wrap(DashboardScreen(deps: buildDeps())));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Пристрої (6)'), findsOneWidget);
     expect(find.text('Стельова лампа'), findsOneWidget);
   });
 
-  // Респонсивність: вузький екран (320dp) і планшет (834dp) без overflow.
   for (final Size size in const [Size(320, 640), Size(834, 1112)]) {
     testWidgets('дашборд без overflow на ${size.width.toInt()}dp', (
       tester,
@@ -34,13 +48,11 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.light, home: const DashboardScreen()),
-      );
+      await tester.pumpWidget(wrap(DashboardScreen(deps: buildDeps())));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Пристрої'), findsOneWidget);
+      expect(find.textContaining('Пристрої'), findsOneWidget);
     });
   }
 }
