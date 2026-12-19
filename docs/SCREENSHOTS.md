@@ -56,10 +56,27 @@ adb exec-out screencap -p > docs/screens/lab4_01_dashboard.png
 
 `exec-out` (а не `shell`) обов'язковий, інакше файл зіпсується переводами рядків.
 
-### 1.3. З емулятора
+### 1.3. З емулятора (вже налаштований на цій машині)
 
-Android Studio → Device Manager → створити **Pixel 6, API 34** → запустити →
-кнопка камери в панелі емулятора. Або той самий `adb exec-out screencap`.
+SDK і JDK лежать на **D:** (`D:\Android\Sdk`, `D:\Android\jdk`), AVD —
+`pixel6_api36` (Android 16 / API 36). Запуск:
+
+```bash
+export ANDROID_HOME="D:\Android\Sdk"
+"$ANDROID_HOME/emulator/emulator.exe" -avd pixel6_api36 &
+"$ANDROID_HOME/platform-tools/adb.exe" wait-for-device
+adb exec-out screencap -p > docs/screens/lab4_01_dashboard.png
+```
+
+Поставити застосунок на емулятор:
+
+```bash
+flutter build apk --debug
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+adb shell am start -n com.example.iot_home/.MainActivity
+```
+
+Скріншот `docs/screens/emulator_01_login.png` знятий саме так.
 
 ### 1.4. Імена файлів
 
